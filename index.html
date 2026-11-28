@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Oswald:wght@400;500;600&family=Yellowtail&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add('js');</script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -125,18 +126,48 @@ button { font: inherit; }
   min-height: clamp(560px, calc(100svh - 100px), 940px);
   display: flex; flex-direction: column;
 }
+/* Le store de la façade : un coffre fixé au mur, une toile qui s'en déroule,
+   un lambrequin festonné au bout, et son ombre sur la façade. */
 .store {
-  position: relative; height: 54px; flex: none;
-  background:
-    linear-gradient(to bottom, rgba(0, 0, 0, .22), rgba(0, 0, 0, 0) 70%),
-    repeating-linear-gradient(90deg, var(--bordeaux-fonce) 0 32px, var(--creme) 32px 64px);
-  transform-origin: top;
+  --coffre: 12px; --toile: 46px; --lambrequin: 34px; --feston: 16px;
+  --rayures: repeating-linear-gradient(90deg, var(--bordeaux-fonce) 0 32px, var(--creme) 32px 64px);
+  position: relative; flex: none; z-index: 1;
+  height: calc(var(--coffre) + var(--toile) + var(--lambrequin));
 }
-.store::after {
-  content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 16px;
-  background: repeating-linear-gradient(90deg, var(--bordeaux-fonce) 0 32px, var(--creme) 32px 64px);
-  -webkit-mask: radial-gradient(circle at 16px 0, #000 15.5px, transparent 16px) 0 0 / 32px 16px repeat-x;
-  mask: radial-gradient(circle at 16px 0, #000 15.5px, transparent 16px) 0 0 / 32px 16px repeat-x;
+.store-coffre {
+  position: absolute; left: 0; right: 0; top: 0; height: var(--coffre); z-index: 2;
+  background: linear-gradient(to bottom, #1E0405, #6B1A1C 38%, #3A0A0B 72%, #1A0304);
+  box-shadow: 0 3px 4px rgba(0, 0, 0, .35);
+}
+/* Le cadre coupe tout ce qui dépasse au-dessus (la toile encore enroulée), pas en dessous */
+.store-cadre {
+  position: absolute; left: 0; right: 0; top: calc(var(--coffre) - 4px);
+  height: calc(var(--toile) + var(--lambrequin) + 4px);
+  clip-path: inset(0 0 -80px 0);
+}
+.store-deroule { height: 100%; }
+.store-tissu {
+  height: calc(var(--toile) + 4px);
+  background:
+    linear-gradient(to bottom, rgba(0, 0, 0, .45), rgba(0, 0, 0, .12) 32%, rgba(255, 255, 255, .06) 74%, rgba(0, 0, 0, .2) 100%),
+    var(--rayures);
+}
+.store-lambrequin {
+  height: var(--lambrequin); transform-origin: top center;
+  background:
+    repeating-linear-gradient(90deg, rgba(43, 22, 12, .4) 0 5px, transparent 5px 9px) 0 5px / 100% 1px no-repeat,
+    linear-gradient(to bottom, rgba(0, 0, 0, .25), rgba(0, 0, 0, 0) 50%),
+    var(--rayures);
+  -webkit-mask:
+    linear-gradient(#000 0 0) 0 0 / 100% calc(var(--lambrequin) - var(--feston)) no-repeat,
+    radial-gradient(circle at 16px 0, #000 15.5px, transparent 16px) 0 calc(var(--lambrequin) - var(--feston)) / 32px var(--feston) repeat-x;
+  mask:
+    linear-gradient(#000 0 0) 0 0 / 100% calc(var(--lambrequin) - var(--feston)) no-repeat,
+    radial-gradient(circle at 16px 0, #000 15.5px, transparent 16px) 0 calc(var(--lambrequin) - var(--feston)) / 32px var(--feston) repeat-x;
+}
+.store-ombre {
+  position: absolute; left: 0; right: 0; top: 100%; height: 44px; pointer-events: none;
+  background: linear-gradient(to bottom, rgba(30, 4, 5, .32), rgba(30, 4, 5, 0));
 }
 .accueil-corps {
   flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -351,23 +382,54 @@ button { font: inherit; }
 
 /* Entrée de page : le store se déroule, puis le cartouche se pose */
 @media (prefers-reduced-motion: no-preference) {
-  .js .store { animation: store .7s var(--ease) both; }
-  .js .store::after { animation: frange .5s var(--ease) .45s both; }
-  .js .cartouche { animation: pose .8s var(--ease) .25s both; }
+  /* 1. La toile sort du coffre et descend, puis se tend en dépassant à peine (0 → 900 ms) */
+  .js .store-deroule { animation: deroule 1.1s both; }
+  /* 2. Le lambrequin traîne relevé pendant la descente, puis se balance et s'amortit (600 → 1 800 ms) */
+  .js .store-lambrequin { animation: balance 1.3s .85s both; }
+  .js .store.pose .store-lambrequin { animation: none; }
+  .js .store.pose.brise .store-lambrequin { animation: brise 1s both; }
+  /* 3. L'ombre du store se pose sur la façade quand la toile est tendue */
+  .js .store-ombre { animation: ombre .8s ease-out .9s both; }
+  /* 4. Le cartouche se pose pendant que le lambrequin se balance encore */
+  .js .cartouche { animation: pose .8s var(--ease) .5s both; }
   .js .cartouche i { animation: etoile .5s var(--ease) both; }
-  .js .cartouche i:nth-of-type(1) { animation-delay: .75s; }
-  .js .cartouche i:nth-of-type(2) { animation-delay: .82s; }
-  .js .cartouche i:nth-of-type(3) { animation-delay: .89s; }
-  .js .cartouche i:nth-of-type(4) { animation-delay: .96s; }
-  .js .cartouche-date { animation: monte .6s var(--ease) .7s both; }
+  .js .cartouche i:nth-of-type(1) { animation-delay: 1s; }
+  .js .cartouche i:nth-of-type(2) { animation-delay: 1.07s; }
+  .js .cartouche i:nth-of-type(3) { animation-delay: 1.13s; }
+  .js .cartouche i:nth-of-type(4) { animation-delay: 1.18s; }
+  .js .cartouche-date { animation: monte .6s var(--ease) .95s both; }
   .js .accueil h1, .js .fait, .js .accueil .actions { animation: monte .6s var(--ease) both; }
-  .js .accueil h1 { animation-delay: .55s; }
-  .js .fait { animation-delay: .65s; }
-  .js .accueil .actions { animation-delay: .75s; }
+  .js .accueil h1 { animation-delay: .8s; }
+  .js .fait { animation-delay: .9s; }
+  .js .accueil .actions { animation-delay: 1s; }
   .avis-carte.vue .etoiles { animation: etoiles .5s var(--ease); }
 }
-@keyframes store { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-@keyframes frange { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+/* Départ progressif comme un moteur, arrêt doux, la toile se tend en dépassant à peine */
+@keyframes deroule {
+  0% { transform: translateY(-100%); animation-timing-function: cubic-bezier(.42, 0, .25, 1); }
+  84% { transform: translateY(3%); animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+  100% { transform: none; }
+}
+/* Rotation sans perspective : seul le rabat raccourcit et s'allonge, sans se déformer sur les côtés.
+   Plus sombre quand il part vers l'arrière, plus clair quand il revient vers nous.
+   Chaque étape garde sa propre courbe : un pendule ralentit en haut de chaque oscillation. */
+@keyframes balance {
+  0% { transform: rotateX(-76deg); filter: brightness(.7); animation-timing-function: cubic-bezier(.3, 0, .2, 1); }
+  30% { transform: rotateX(42deg); filter: brightness(1.12); animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+  54% { transform: rotateX(-24deg); filter: brightness(.88); animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+  74% { transform: rotateX(11deg); filter: brightness(1.04); animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+  89% { transform: rotateX(-4deg); filter: brightness(.98); animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+  100% { transform: none; filter: none; }
+}
+/* Coup de vent au survol : même balancement, plus petit */
+@keyframes brise {
+  0% { transform: none; filter: none; animation-timing-function: cubic-bezier(.3, 0, .2, 1); }
+  28% { transform: rotateX(-44deg); filter: brightness(.82); animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+  55% { transform: rotateX(20deg); filter: brightness(1.06); animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+  78% { transform: rotateX(-7deg); filter: brightness(.96); animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+  100% { transform: none; filter: none; }
+}
+@keyframes ombre { from { opacity: 0; } }
 @keyframes pose { from { opacity: 0; transform: translateY(18px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes etoile { from { opacity: 0; transform: scale(.3) rotate(-40deg); } to { opacity: 1; transform: none; } }
 @keyframes monte { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
@@ -466,8 +528,8 @@ button { font: inherit; }
   .entete .wrap { min-height: 56px; justify-content: center; }
   .barre { display: grid; }
   .accueil { min-height: clamp(520px, calc(100svh - 56px - 34px - 66px), 760px); }
-  .store { height: 40px; }
-  .accueil-corps { padding: 48px var(--pad) 44px; gap: 22px; }
+  .store { --coffre: 9px; --toile: 28px; --lambrequin: 28px; --feston: 14px; }
+  .accueil-corps { padding: 64px var(--pad) 40px; gap: 22px; }
   .accueil .actions { flex-direction: column; width: 100%; max-width: 360px; }
   .accueil .actions .btn { width: 100%; }
   .fait { font-size: 13px; flex-direction: column; gap: 4px; }
@@ -490,7 +552,7 @@ button { font: inherit; }
   .infos .actions { flex-direction: column; }
   .infos .actions .btn { width: 100%; }
   .pied .wrap { grid-template-columns: 1fr; gap: 20px; padding-bottom: 32px; }
-  .tampon { width: 78px; height: 78px; top: -62px; right: -10px; }
+  .tampon { width: 74px; height: 74px; top: -54px; right: -8px; }
   .ruban-ligne { padding: 14px 0; }
   .chiffres { gap: 24px 16px; }
   .chiffres li > span { font-size: 14px; }
@@ -516,7 +578,16 @@ button { font: inherit; }
 
 <main id="contenu">
   <section class="accueil sur-bordeaux" id="haut">
-    <div class="store" aria-hidden="true"></div>
+    <div class="store" aria-hidden="true">
+      <div class="store-coffre"></div>
+      <div class="store-cadre">
+        <div class="store-deroule">
+          <div class="store-tissu"></div>
+          <div class="store-lambrequin"></div>
+        </div>
+      </div>
+      <div class="store-ombre"></div>
+    </div>
     <div class="accueil-corps">
       <div class="cartouche">
         <i aria-hidden="true">✦</i><i aria-hidden="true">✦</i><i aria-hidden="true">✦</i><i aria-hidden="true">✦</i>
@@ -902,6 +973,22 @@ document.documentElement.classList.add('js');
   }, { passive: true });
   window.addEventListener('resize', maj);
   maj();
+})();
+
+// Store : une fois posé, un survol (ou un toucher) le fait balancer comme dans le vent
+(function () {
+  var store = document.querySelector('.store');
+  var lambrequin = store.querySelector('.store-lambrequin');
+  lambrequin.addEventListener('animationend', function (e) {
+    if (e.animationName === 'balance') store.classList.add('pose');
+    if (e.animationName === 'brise') store.classList.remove('brise');
+  });
+  function souffle() {
+    if (!store.classList.contains('pose') || store.classList.contains('brise')) return;
+    store.classList.add('brise');
+  }
+  store.addEventListener('pointerenter', souffle);
+  store.addEventListener('click', souffle);
 })();
 
 // Ruban : bouton pour arrêter et relancer le défilement
